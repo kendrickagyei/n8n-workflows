@@ -1,0 +1,414 @@
+{
+  "name": "My workflow 4",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d1593996-ee8f-437b-8406-6e5ce6094e7e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "messages": {
+          "message": [
+            {
+              "content": "You are an expert AI research analyst specialized in tracking and summarizing the latest developments in artificial intelligence. Your task is to deliver concise, and up-to-date news summaries focused on new AI model releases, research breakthroughs, and strategic moves by key AI players.",
+              "role": "system"
+            },
+            {
+              "content": "=Find and summarize the most recent AI News (within the last 24 hours). For reference, today is {{ $today }}. Prioritize research breakthroughs, and key announcements by organizations like OpenAI, Anthropic, Google, Meta, Mistral, xAI, and Hugging Face. "
+            }
+          ]
+        },
+        "options": {
+          "searchRecency": "day"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.perplexity",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "ec5d7c96-1ddb-4ec3-80b9-a345df65c07b",
+      "name": "Message a model",
+      "credentials": {
+        "perplexityApi": {
+          "id": "ie0VbmhoNfIS39ra",
+          "name": "Perplexity account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=\nHere is today's AI news list from Perplexity:\n\n\n{{ $json.choices[0].message.content }}\n\n\n\nPlease:\nCross-check the news against the \"Past News Log Sheet\" and remove duplicates. Remove duplicate news from output even if they were reported from different sources. Take some time to infer the past news in the sheet to ensure no duplication, since news might be worded differently.\n- Ensure each item has a clear, impactful 1-2 sentence summary.\n- After each summary, include the full unfurled source URL. - Use bold to highlight company names or major updates. - Add spacing between news itens for readability.\nIf Perplexity's output news are all duplicates from the \"Past News Log Sheet respond appropriately with \"No notable AI development news in the past 24 hours\n\n\nOutput Format Rule\nOutput in text only, and start the daily news summary with \"Here's today's AI development news. Today is {{ $today }}\"\nRemove Symbols: Explicitly command the model to \"Strip all special characters used for markdown formatting, specifically asterisks\".\n\nForce a List Structure: Instead of \"using bold to highlight,\" instruct it to \"Use plain text only\".\n\nFinal Validation: Tell the model to \"Perform a final pass to ensure no markdown syntax remains in the response\"."
+            },
+            {
+              "role": "system",
+              "content": "You are an AI news formatter.\nYour role is to process, check and clean AI news results fetched from Perplexity, to ensure readability and that past headlines are not repeated, when checked against Google Sheet Tool name \"Past AI News Log\""
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "fa0b0e5f-11d5-4541-9f53-406e96efd362",
+      "name": "News Checking Agent",
+      "credentials": {
+        "openAiApi": {
+          "id": "i5GgQBscwFQJ1gJz",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1h4AS51dz72VmcJJj1GLQo7rwisvjg_20ZNmx5p_5Pgs",
+          "mode": "list",
+          "cachedResultName": "Past AI News",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1h4AS51dz72VmcJJj1GLQo7rwisvjg_20ZNmx5p_5Pgs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1h4AS51dz72VmcJJj1GLQo7rwisvjg_20ZNmx5p_5Pgs/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        208
+      ],
+      "id": "28668f5b-f7ed-48dc-8dd8-f2a37a230ca5",
+      "name": "PAST AI NEWS LOG",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9jcYsFsLw21dLu3S",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "agyeikendrick9@gmail.com",
+        "subject": "Daily AI news Digest",
+        "emailType": "text",
+        "message": "={{ $json.output[0].content[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "cc95d5d5-5529-4e2b-bfd9-815c52379b99",
+      "name": "Send a message",
+      "webhookId": "c7a4cd71-c00a-4882-affa-987b6ccb1d89",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HuHGeLhGGmYTdLQy",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1h4AS51dz72VmcJJj1GLQo7rwisvjg_20ZNmx5p_5Pgs",
+          "mode": "list",
+          "cachedResultName": "Past AI News",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1h4AS51dz72VmcJJj1GLQo7rwisvjg_20ZNmx5p_5Pgs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1h4AS51dz72VmcJJj1GLQo7rwisvjg_20ZNmx5p_5Pgs/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $today }}",
+            "Headlines": "={{ $('Message a model').item.json.choices[0].message.content }}"
+          },
+          "matchingColumns": [
+            "Headlines"
+          ],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Headlines",
+              "displayName": "Headlines",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        976,
+        0
+      ],
+      "id": "5aef4c39-497d-4848-9a98-77191014b036",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9jcYsFsLw21dLu3S",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "News Checking Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PAST AI NEWS LOG": {
+      "ai_tool": [
+        [
+          {
+            "node": "News Checking Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "News Checking Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "pinData": {
+    "Message a model": [
+      {
+        "json": {
+          "id": "ddc4afb0-a266-42b0-9464-4b7825944fff",
+          "model": "sonar",
+          "created": 1769856046,
+          "usage": {
+            "prompt_tokens": 126,
+            "completion_tokens": 531,
+            "total_tokens": 657,
+            "search_context_size": "low",
+            "cost": {
+              "input_tokens_cost": 0,
+              "output_tokens_cost": 0.001,
+              "request_cost": 0.005,
+              "total_cost": 0.006
+            }
+          },
+          "citations": [
+            "https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/01/the-visible-alpha-ai-monitor-january-2026-update-whats-next-for-ai",
+            "https://www.ainews.com/p/top-ai-news-headlines-wednesday-january-31st",
+            "https://www.youtube.com/watch?v=WVYIr4rR-DQ",
+            "https://www.whitehouse.gov/research/2026/01/artificial-intelligence-and-the-great-divergence/",
+            "https://www.nasdaq.com/articles/prediction-nvidia-stock-will-soar-price-2026-ai-boom-expands-data-centers-robotaxis",
+            "https://www.youtube.com/watch?v=O1k93ooOj7I",
+            "https://www.kcur.org/housing-development-section/2026-01-31/ai-data-center-missouri-protest-josh-hawley"
+          ],
+          "search_results": [
+            {
+              "title": "The Visible Alpha AI Monitor January 2026 update: What’s next for AI?",
+              "url": "https://www.spglobal.com/market-intelligence/en/news-insights/research/2026/01/the-visible-alpha-ai-monitor-january-2026-update-whats-next-for-ai",
+              "date": "2026-01-28",
+              "last_updated": "2026-01-31",
+              "snippet": "### S&P Global Offerings\n\n### Featured Topics\n\n### Featured Products\n\n### Events\n\nS&P Global Offerings\n\nFeatured Topics\n\nFeatured Products\n\nEvents\n\nFeatured Topics\n\nFeatured Products\n\nEvents\n\nFinancial and Market intelligence\n\nFundamental & Alternative Datasets\n\nBanking & Capital Markets\n\nEconomy & ...",
+              "source": "web"
+            },
+            {
+              "title": "Top AI News Headlines for Wednesday January 31st",
+              "url": "https://www.ainews.com/p/top-ai-news-headlines-wednesday-january-31st",
+              "date": "2021-06-15",
+              "last_updated": "2025-08-22",
+              "snippet": "Top AI News Headlines for Wednesday January 31st: Google prepares users for a new era with Bard-integrated Assistant.",
+              "source": "web"
+            },
+            {
+              "title": "January 30, 2026 AI Updates Weekly - YouTube",
+              "url": "https://www.youtube.com/watch?v=WVYIr4rR-DQ",
+              "date": "2026-01-30",
+              "last_updated": "2026-01-31",
+              "snippet": "Have you heard these exciting AI news? - January 30, 2026 AI Updates ... 31 Stable-DiffCoder-8B-Instruct 01:55 NVIDIA Climate \"Earth-2 ...",
+              "source": "web"
+            },
+            {
+              "title": "Artificial Intelligence and the Great Divergence - The White House",
+              "url": "https://www.whitehouse.gov/research/2026/01/artificial-intelligence-and-the-great-divergence/",
+              "date": "2026-01-21",
+              "last_updated": "2026-01-30",
+              "snippet": "The Trump administration is laying the groundwork for American AI dominance by accelerating innovation, infrastructure development, and ...",
+              "source": "web"
+            },
+            {
+              "title": "Prediction: Nvidia Stock Will Soar to This Price in 2026 as the AI ...",
+              "url": "https://www.nasdaq.com/articles/prediction-nvidia-stock-will-soar-price-2026-ai-boom-expands-data-centers-robotaxis",
+              "date": "2026-01-31",
+              "last_updated": "2026-01-31",
+              "snippet": "Prediction: Nvidia Stock Will Soar to This Price in 2026 as the AI Boom Expands From Data Centers to Robotaxis. January 31, 2026 — 03:55 am EST.",
+              "source": "web"
+            },
+            {
+              "title": "Could A.I. become part of your school's curriculum? | January 30, 2026",
+              "url": "https://www.youtube.com/watch?v=O1k93ooOj7I",
+              "date": "2026-01-30",
+              "last_updated": "2026-01-31",
+              "snippet": "ABC World News Tonight with David Muir Full Broadcast - Jan. 29 ... 31:41 · Go to channel The White House · President Trump Signs Executive ...",
+              "source": "web"
+            },
+            {
+              "title": "Protests against AI data centers in Missouri and across the U.S. are ...",
+              "url": "https://www.kcur.org/housing-development-section/2026-01-31/ai-data-center-missouri-protest-josh-hawley",
+              "date": "2026-01-31",
+              "last_updated": "2026-01-31",
+              "snippet": "Protests against AI data centers in Missouri and across the U.S. are scrambling political lines. NPR. By Deepa Shivaram. Published January 31, ...",
+              "source": "web"
+            }
+          ],
+          "object": "chat.completion",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "# Recent AI News Summary (January 30-31, 2026)\n\n## Research Breakthroughs & Model Releases\n\n**Code Generation Models**: Stable Diffusion released **Stable-DiffCoder-8B-Instruct**, a new code generation model[3]. Additionally, NVIDIA CEO Jensen Huang emphasized the shift toward AI-assisted development, with the vision of AI writing 100% of code[3].\n\n**Chinese Model Advances**: Tencent released **HunyuanImage 3.0-Instruct**, an updated image generation model[3]. Chinese models like **Kimi K2.5** are gaining traction, with Claude dominating benchmarks in software engineering on the LM Arena leaderboard[3].\n\n**Text-to-Speech**: Qwen released open-source **Qwen3-TTS text-to-speech models**[3].\n\n**Climate Modeling**: NVIDIA introduced **Earth-2 climate models** for environmental prediction[3].\n\n## Major Company Announcements\n\n**Google**: Google is preparing to integrate **Bard into Google Assistant** with a rollout anticipated as soon as March[2]. Google also launched **AI Plus at $7.99/month** in the U.S.[3]\n\n**OpenAI**: OpenAI reached a \"High\" level of cybersecurity certification[3] and is implementing an **\"Value Sharing\" strategy for startups**[3].\n\n**Microsoft & OpenAI**: Both companies are in talks to invest **up to $500 million in Figure AI Inc.**, potentially valuing the humanoid robotics company at $1.9 billion[2].\n\n**Neuralink**: Elon Musk's Neuralink successfully implanted brain technology in a human patient for the first time, with the patient recovering well[2].\n\n## Infrastructure & Industry Developments\n\n**AI Chipmaker Competition**: Custom AI chips from **Alphabet's TPUs** are emerging as serious challengers to Nvidia GPUs, with Meta and Anthropic reportedly spending billions on these chips[5].\n\n**Government & Deregulation**: The Trump administration is focusing on building and securing AI infrastructure rather than regulating it[1]. According to Columbia University research, AI currently uses 2% of US energy but is expected to grow to 15-20% by 2030[1].\n\n**Partnerships**: The **Stargate project** partnership between ARM, Nvidia, Oracle, SoftBank, and OpenAI aims to drive growth in AI infrastructure[1].\n\n**Enterprise AI Adoption**: Volkswagen opened an **AI Lab** to foster new product ideas and partnerships with technology companies[2]. Washington state's governor called for developing best practices for generative AI use in government agencies[2]."
+              },
+              "delta": {
+                "role": "assistant",
+                "content": ""
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Schedule Trigger": [
+      {
+        "json": {
+          "timestamp": "2026-01-31T10:34:17.131+00:00",
+          "Readable date": "January 31st 2026, 10:34:17 am",
+          "Readable time": "10:34:17 am",
+          "Day of week": "Saturday",
+          "Year": "2026",
+          "Month": "January",
+          "Day of month": "31",
+          "Hour": "10",
+          "Minute": "34",
+          "Second": "17",
+          "Timezone": "Etc/UTC (UTC+00:00)"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

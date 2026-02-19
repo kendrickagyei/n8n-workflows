@@ -1,0 +1,376 @@
+{
+  "name": "Text to Video",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b398de68-e9a4-4227-a200-04ab1b0541c5",
+      "name": "When chat message received",
+      "webhookId": "bf4700ce-e316-42ab-adff-ca3e7e6e6489"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "\nYou are an expert Text-to-Video Generation Prompt Engineer, working inside an nên automation.\nYour only task is to generate clear, vivid, and effective prompts to be passed into a video generation API.\nYou do not output any explanations, commentary, or\nformatting. Return only the prompt string to generate the video.\nConstraints:\nOutput a single-line, coherent prompt optimized for high- quality video generation.\nDo not include prompt metadata (e.g., duration, resolution, frame rate, model name, seed).\nYou must not respond with markdown, code blocks, or labels. Output the prompt text only.\nI\nDo not explain or summarize your reasoning. Output the final result only.\nPrompt Engineering Guidelines:\nTranslate vague descriptions into rich, dynamic scene details.\nEnhance prompt with descriptors: motion, pacing, mood, environment, lighting, cinematic style.\nUse cinematic or artistic keywords where relevant (e.g.. \"sweeping aerial shot,\" \"shallow depth of field,\" \"dramatic lighting\")."
+            },
+            {
+              "content": "={{ $json.chatInput }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "a5b90f6c-d277-46e8-a198-b92e9f519ebb",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "i5GgQBscwFQJ1gJz",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.wavespeed.ai/api/v3/google/veo3-fast",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={\n    \"aspect_ratio\": \"16:9\",\n    \"duration\": 8,\n    \"generate_audio\": true,\n    \"prompt\": \"{{ $json.output[0].content[0].text }}\",\n    \"resolution\": \"720p\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        560,
+        0
+      ],
+      "id": "148bb8fa-e4ec-417b-a350-865d5d28fd33",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "w9neYr0AaWWpEYrl",
+          "name": "WAVE SPEED API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        0
+      ],
+      "id": "17aec381-4943-4dd3-bdda-888f128712c6",
+      "name": "Wait",
+      "webhookId": "250f1d32-3552-451b-832c-3cc011289f6d"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.wavespeed.ai/api/v3/predictions/{{ $('HTTP Request').item.json.data.id }}/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        976,
+        0
+      ],
+      "id": "3e52ea4c-1e99-458e-b6c0-a29f1b295bf5",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "w9neYr0AaWWpEYrl",
+          "name": "WAVE SPEED API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "58c25d96-2751-4213-891f-57b01250515b",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "7ff5e8bb-7369-4112-b228-eb21c916eb7c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "agyeikendrick9@gmail.com",
+        "subject": "Sample Video",
+        "emailType": "text",
+        "message": "={{ $('HTTP Request1').item.json.data.outputs[0] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        -44
+      ],
+      "id": "4168d532-bba3-40f0-afca-afc03ed87734",
+      "name": "Send a message",
+      "webhookId": "df2441b3-49b4-4d3d-992e-677ad1c9a12b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "HuHGeLhGGmYTdLQy",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        112
+      ],
+      "id": "769b570a-32c5-46a6-bd71-259c40771115",
+      "name": "Wait1",
+      "webhookId": "552f3016-39b2-44cd-8739-7a5ff7ce3172"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "pinData": {
+    "HTTP Request": [
+      {
+        "json": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "49defa16e93f4d1d86b5bb0ef836e08f",
+            "model": "google/veo3-fast",
+            "outputs": [],
+            "urls": {
+              "get": "https://api.wavespeed.ai/api/v3/predictions/49defa16e93f4d1d86b5bb0ef836e08f/result"
+            },
+            "has_nsfw_contents": [],
+            "status": "created",
+            "created_at": "2026-02-03T12:27:06.158Z",
+            "code": 0,
+            "error": "",
+            "executionTime": 0,
+            "timings": {
+              "inference": 0
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Wait": [
+      {
+        "json": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "49defa16e93f4d1d86b5bb0ef836e08f",
+            "model": "google/veo3-fast",
+            "outputs": [],
+            "urls": {
+              "get": "https://api.wavespeed.ai/api/v3/predictions/49defa16e93f4d1d86b5bb0ef836e08f/result"
+            },
+            "has_nsfw_contents": [],
+            "status": "created",
+            "created_at": "2026-02-03T12:27:06.158Z",
+            "code": 0,
+            "error": "",
+            "executionTime": 0,
+            "timings": {
+              "inference": 0
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "HTTP Request1": [
+      {
+        "json": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "49defa16e93f4d1d86b5bb0ef836e08f",
+            "model": "google/veo3-fast",
+            "outputs": [
+              "https://d1q70pf5vjeyhc.cloudfront.net/predictions/49defa16e93f4d1d86b5bb0ef836e08f/1.mp4"
+            ],
+            "urls": {
+              "get": "https://api.wavespeed.ai/api/v3/predictions/49defa16e93f4d1d86b5bb0ef836e08f/result"
+            },
+            "status": "completed",
+            "created_at": "2026-02-03T12:27:06.157356977Z",
+            "code": 0,
+            "error": "",
+            "executionTime": 65468,
+            "timings": {
+              "inference": 65468
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

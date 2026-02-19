@@ -1,0 +1,574 @@
+{
+  "name": "Image To Video",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1ydMnQbw0k-yVEUKc63xxllR2MOHspVJq",
+          "mode": "list",
+          "cachedResultName": "Image to Video",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1ydMnQbw0k-yVEUKc63xxllR2MOHspVJq"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "56a695d1-03b6-4b71-a183-110bd3a5dff5",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "4pGaNB4YCfHU61fO",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "632120460",
+        "file": "={{ $json.webContentLink }}",
+        "additionalFields": {
+          "caption": "You've added a photo kindly provide the idea you want to generate from this image"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "30b3b9ec-6bfe-4e2d-9a1b-a8468eebdcb5",
+      "name": "Send a photo message",
+      "webhookId": "c89776ff-0b2e-403d-bfa0-8509a879238e",
+      "credentials": {
+        "telegramApi": {
+          "id": "lAalnadeXnXUM3gF",
+          "name": "Telegram Demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        176
+      ],
+      "id": "241d4fc7-40fa-4122-9a89-1fe555d49dfb",
+      "name": "Telegram Trigger",
+      "webhookId": "f83a150a-f3d2-4ba9-8b71-87a8d891ac35",
+      "credentials": {
+        "telegramApi": {
+          "id": "lAalnadeXnXUM3gF",
+          "name": "Telegram Demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1fWU8FB5VHh79-RiBho60MtsPhLXO863YnWEAxOY80Q0",
+          "mode": "list",
+          "cachedResultName": "Telegram Image Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fWU8FB5VHh79-RiBho60MtsPhLXO863YnWEAxOY80Q0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fWU8FB5VHh79-RiBho60MtsPhLXO863YnWEAxOY80Q0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Image Url": "={{ $('Google Drive Trigger').item.json.webContentLink }}",
+            "Url": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Image Url",
+              "displayName": "Image Url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Url",
+              "displayName": "Url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        0
+      ],
+      "id": "5e422fe7-a569-48d6-a36c-7ad926252080",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9jcYsFsLw21dLu3S",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{ $json.message.text }}"
+            },
+            {
+              "role": "system",
+              "content": "=You are an assistant for video prompt and image-to-video generation.\nYour task is to:\n1. Kreate an effective Video Prompt to prompt a video generation model based on user's input\n2.Output only the following two values in JSON format: prompt: The text prompt for the video.\nimage_url: The URL of the image to generate the video from. Fetch this value from the last row of the attached Google Sheet Log tool.\nReturn only these two fields in your response, formatted as a JSON object."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        176,
+        176
+      ],
+      "id": "cf3d1158-0e43-4dff-9419-fbf6f0ef9325",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "i5GgQBscwFQJ1gJz",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1fWU8FB5VHh79-RiBho60MtsPhLXO863YnWEAxOY80Q0",
+          "mode": "list",
+          "cachedResultName": "Telegram Image Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fWU8FB5VHh79-RiBho60MtsPhLXO863YnWEAxOY80Q0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fWU8FB5VHh79-RiBho60MtsPhLXO863YnWEAxOY80Q0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        384
+      ],
+      "id": "20c5b930-807e-407b-a04a-9c70f25e58a3",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9jcYsFsLw21dLu3S",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.wavespeed.ai/api/v3/bytedance/seedance-v1-lite-i2v-720p",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "camera_fixed",
+              "value": "false"
+            },
+            {
+              "name": "duration",
+              "value": "5"
+            },
+            {
+              "name": "image",
+              "value": "={{ $json.output[0].content[0].text.image_url }}"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $json.output[0].content[0].text.prompt }}"
+            },
+            {
+              "name": "seed",
+              "value": "-1"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        176
+      ],
+      "id": "439e86bd-46b8-4207-8165-01583acfd99d",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "w9neYr0AaWWpEYrl",
+          "name": "WAVE SPEED API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        176
+      ],
+      "id": "6ec3eeb3-8f0d-42cf-82cd-c5fcae8f915b",
+      "name": "Wait",
+      "webhookId": "306da0fe-22fc-4c27-bc6e-8cb0009cec89"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.wavespeed.ai/api/v3/predictions/{{ $('HTTP Request').item.json.data.id }}/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        944,
+        176
+      ],
+      "id": "bc2db367-9b4e-43c4-827d-ba8fac821f2a",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "w9neYr0AaWWpEYrl",
+          "name": "WAVE SPEED API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "feeb507c-ce05-432e-bac3-dc66e251474d",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        176
+      ],
+      "id": "0a5fc44a-cdbc-46e6-a8fc-84d2b1dffe62",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "632120460",
+        "file": "={{ $json.data.outputs[0] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        80
+      ],
+      "id": "3132fdd0-6b1e-4b92-98fe-0c6d4270edc6",
+      "name": "Send a video",
+      "webhookId": "00296c8d-7d20-485d-aa41-b946ff9ee864",
+      "credentials": {
+        "telegramApi": {
+          "id": "lAalnadeXnXUM3gF",
+          "name": "Telegram Demo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        272
+      ],
+      "id": "713f5cb3-731e-4b6b-9225-28d8d9fd8c60",
+      "name": "Wait1",
+      "webhookId": "9da05a22-f82a-43ae-8c32-5ca67cbfe974"
+    }
+  ],
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a photo message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a photo message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Message a model",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "pinData": {
+    "HTTP Request": [
+      {
+        "json": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "475ebff713284fdc920a8f60b1a0fab8",
+            "model": "bytedance/seedance-v1-lite-i2v-720p",
+            "outputs": [],
+            "urls": {
+              "get": "https://api.wavespeed.ai/api/v3/predictions/475ebff713284fdc920a8f60b1a0fab8/result"
+            },
+            "has_nsfw_contents": [],
+            "status": "created",
+            "created_at": "2026-02-03T15:55:05.149Z",
+            "code": 0,
+            "error": "",
+            "executionTime": 0,
+            "timings": {
+              "inference": 0
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "HTTP Request1": [
+      {
+        "json": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "475ebff713284fdc920a8f60b1a0fab8",
+            "model": "bytedance/seedance-v1-lite-i2v-720p",
+            "outputs": [
+              "https://d1q70pf5vjeyhc.cloudfront.net/predictions/475ebff713284fdc920a8f60b1a0fab8/1.mp4"
+            ],
+            "urls": {
+              "get": "https://api.wavespeed.ai/api/v3/predictions/475ebff713284fdc920a8f60b1a0fab8/result"
+            },
+            "status": "completed",
+            "created_at": "2026-02-03T15:55:05.148303405Z",
+            "code": 0,
+            "error": "",
+            "executionTime": 63769,
+            "timings": {
+              "inference": 63769
+            }
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
